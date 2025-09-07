@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Image Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .prompt-input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e1e5e9;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+
+        .prompt-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .model-selection {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .model-option {
+            flex: 1;
+            min-width: 200px;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 15px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .model-option:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .model-option.selected {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .model-option h3 {
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .model-option p {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 30px;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-section {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .generated-image {
+            max-width: 100%;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .image-info {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .image-info h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .download-btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #28a745;
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .download-btn:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 1px solid #f5c6cb;
+        }
+
+        .examples {
+            margin-top: 40px;
+            padding: 30px;
+            background: #f8f9ff;
+            border-radius: 15px;
+        }
+
+        .examples h3 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .example-prompts {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .example-prompt {
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .example-prompt:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            color: white;
+            opacity: 0.8;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+            
+            .model-selection {
+                flex-direction: column;
+            }
+            
+            .model-option {
+                min-width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎨 AI Image Generator</h1>
+            <p>Transform your ideas into stunning visuals with cutting-edge AI models</p>
+        </div>
+
+        <div class="main-content">
+            <div class="input-section">
+                <textarea 
+                    id="promptInput" 
+                    class="prompt-input" 
+                    placeholder="Describe the image you want to generate... (e.g., 'A majestic dragon flying over a medieval castle at sunset')"
+                    rows="3"
+                ></textarea>
+
+                <div class="model-selection">
+                    <div class="model-option selected" data-model="stable_diffusion">
+                        <h3>🖼️ Stable Diffusion</h3>
+                        <p>High-quality, detailed images with excellent artistic style</p>
+                    </div>
+                    <div class="model-option" data-model="dalle">
+                        <h3>🎭 DALL-E</h3>
+                        <p>OpenAI's advanced image generation (requires API key)</p>
+                    </div>
+                    <div class="model-option" data-model="text_to_image">
+                        <h3>⚡ Fast Generation</h3>
+                        <p>Quick image generation with good quality</p>
+                    </div>
+                </div>
+
+                <button id="generateBtn" class="generate-btn">Generate Image</button>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Generating your image... This may take a few moments.</p>
+            </div>
+
+            <div class="result-section" id="resultSection">
+                <img id="generatedImage" class="generated-image" alt="Generated image">
+                <div class="image-info">
+                    <h3>Generated Image Details</h3>
+                    <p><strong>Prompt:</strong> <span id="generatedPrompt"></span></p>
+                    <p><strong>Model:</strong> <span id="generatedModel"></span></p>
+                    <a id="downloadBtn" class="download-btn" download="generated_image.png">Download Image</a>
+                </div>
+            </div>
+
+            <div class="examples">
+                <h3>💡 Try these example prompts:</h3>
+                <div class="example-prompts">
+                    <div class="example-prompt" data-prompt="A serene Japanese garden with cherry blossoms in spring">
+                        <strong>🌸 Serene Japanese Garden</strong><br>
+                        A serene Japanese garden with cherry blossoms in spring
+                    </div>
+                    <div class="example-prompt" data-prompt="A futuristic cityscape with flying cars and neon lights">
+                        <strong>🏙️ Futuristic City</strong><br>
+                        A futuristic cityscape with flying cars and neon lights
+                    </div>
+                    <div class="example-prompt" data-prompt="A magical forest with glowing mushrooms and fairy lights">
+                        <strong>🌲 Magical Forest</strong><br>
+                        A magical forest with glowing mushrooms and fairy lights
+                    </div>
+                    <div class="example-prompt" data-prompt="A steampunk airship floating over Victorian London">
+                        <strong>🚁 Steampunk Airship</strong><br>
+                        A steampunk airship floating over Victorian London
+                    </div>
+                    <div class="example-prompt" data-prompt="A cosmic warrior with armor made of stardust">
+                        <strong>⭐ Cosmic Warrior</strong><br>
+                        A cosmic warrior with armor made of stardust
+                    </div>
+                    <div class="example-prompt" data-prompt="An underwater palace with coral and sea creatures">
+                        <strong>🐠 Underwater Palace</strong><br>
+                        An underwater palace with coral and sea creatures
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Powered by cutting-edge AI models • Created with ❤️</p>
+        </div>
+    </div>
+
+    <script>
+        let selectedModel = 'stable_diffusion';
+
+        // Model selection
+        document.querySelectorAll('.model-option').forEach(option => {
+            option.addEventListener('click', function() {
+                document.querySelectorAll('.model-option').forEach(opt => opt.classList.remove('selected'));
+                this.classList.add('selected');
+                selectedModel = this.dataset.model;
+            });
+        });
+
+        // Example prompts
+        document.querySelectorAll('.example-prompt').forEach(example => {
+            example.addEventListener('click', function() {
+                document.getElementById('promptInput').value = this.dataset.prompt;
+            });
+        });
+
+        // Generate image
+        document.getElementById('generateBtn').addEventListener('click', async function() {
+            const prompt = document.getElementById('promptInput').value.trim();
+            
+            if (!prompt) {
+                alert('Please enter a prompt to generate an image.');
+                return;
+            }
+
+            const btn = this;
+            const loading = document.getElementById('loading');
+            const resultSection = document.getElementById('resultSection');
+
+            // Show loading
+            btn.disabled = true;
+            btn.textContent = 'Generating...';
+            loading.style.display = 'block';
+            resultSection.style.display = 'none';
+
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        prompt: prompt,
+                        model: selectedModel
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Display result
+                    document.getElementById('generatedImage').src = 'data:image/png;base64,' + data.image;
+                    document.getElementById('generatedPrompt').textContent = data.prompt;
+                    document.getElementById('generatedModel').textContent = getModelDisplayName(data.model);
+                    
+                    // Setup download link
+                    const downloadBtn = document.getElementById('downloadBtn');
+                    downloadBtn.href = 'data:image/png;base64,' + data.image;
+                    
+                    resultSection.style.display = 'block';
+                } else {
+                    throw new Error(data.error || 'Failed to generate image');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error generating image: ' + error.message);
+            } finally {
+                // Hide loading
+                btn.disabled = false;
+                btn.textContent = 'Generate Image';
+                loading.style.display = 'none';
+            }
+        });
+
+        function getModelDisplayName(model) {
+            const names = {
+                'stable_diffusion': 'Stable Diffusion',
+                'dalle': 'DALL-E',
+                'text_to_image': 'Fast Generation'
+            };
+            return names[model] || model;
+        }
+
+        // Enter key to generate
+        document.getElementById('promptInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                document.getElementById('generateBtn').click();
+            }
+        });
+    </script>
+</body>
+</html> 
